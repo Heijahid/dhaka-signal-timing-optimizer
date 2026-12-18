@@ -1,0 +1,49 @@
+{
+  "_comment": "SYNTHETIC illustrative counts for demonstrating the tool. Not measured data from any real Dhaka intersection. Replace with your own classified counts.",
+  "approaches": [
+    {
+      "lanes": 3,
+      "name": "North",
+      "vehicles_per_hour": {
+        "bus": 68,
+        "car": 488,
+        "cng_auto_rickshaw": 165,
+        "motorcycle": 225,
+        "rickshaw": 105
+      }
+    },
+    {
+      "lanes": 3,
+      "name": "South",
+      "vehicles_per_hour": {
+        "bus": 60,
+        "car": 435,
+        "cng_auto_rickshaw": 150,
+        "motorcycle": 195,
+        "rickshaw": 90
+      }
+    },
+    {
+      "lanes": 2,
+      "name": "East",
+      "vehicles_per_hour": {
+        "bus": 30,
+        "car": 240,
+        "cng_auto_rickshaw": 120,
+        "motorcycle": 135,
+        "rickshaw": 135
+      }
+    },
+    {
+      "lanes": 2,
+      "name": "West",
+      "vehicles_per_hour": {
+        "bus": 26,
+        "car": 225,
+        "cng_auto_rickshaw": 112,
+        "motorcycle": 128,
+        "rickshaw": 128
+      }
+    }
+  ]
+}

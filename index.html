@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dhaka Signal Timing Optimizer</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:920px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+table{border-collapse:collapse;width:100%;margin:1rem 0}th,td{border:1px solid #ccc;padding:.35rem;text-align:right}
+th:first-child,td:first-child{text-align:left}input{width:5.2rem}
+.bar{display:flex;height:26px;border:1px solid #888;margin:.5rem 0}.bar div{color:#fff;font-size:.75rem;text-align:center;overflow:hidden}
+.warn{background:#fff3cd;padding:.6rem;border-radius:6px}.ok{background:#e6f4ea;padding:.6rem;border-radius:6px}
+button{padding:.5rem 1.2rem;font-size:1rem;cursor:pointer}
+</style></head><body>
+<h1>🚦 Dhaka Signal Timing Optimizer</h1>
+<p>Webster optimum cycle + proportional green splits for mixed-traffic
+(rickshaw / CNG / bus / car / motorcycle) intersections, with PCU
+conversion, degree of saturation, Webster delay and a queue check.
+Edit the classified counts (vehicles/hour) and lanes, then optimize.
+Default numbers are a <b>synthetic illustrative example</b>, not measured data.</p>
+<table id="in"><thead><tr><th>Approach</th><th>Lanes</th><th>Car</th><th>Bus</th>
+<th>CNG</th><th>Rickshaw</th><th>Motorcycle</th></tr></thead><tbody></tbody></table>
+<label>Lost time / phase (s) <input id="lost" type="number" value="4" step="0.5"></label>
+<label> Saturation flow (PCU/h/lane) <input id="sat" type="number" value="1800" step="50"></label>
+<p><button onclick="run()">Optimize timing</button></p>
+<div id="out"></div>
+<p><small>Educational screening tool. PCU factors (car 1.0, bus 2.5, rickshaw 1.5,
+CNG 0.75, motorcycle 0.5) are illustrative textbook-style values, not an official
+standard. Measure saturation flow and counts in the field before any real design.
+Source &amp; method: <a href="https://github.com/Heijahid/dhaka-signal-timing-optimizer">GitHub repo</a>.</small></p>
+<script>
+const PCU={car:1,bus:2.5,cng:.75,rickshaw:1.5,motorcycle:.5};
+const rows=[["North",3,488,68,165,105,225],["South",3,435,60,150,90,195],
+["East",2,240,30,120,135,135],["West",2,225,26,112,128,128]];
+const tb=document.querySelector("#in tbody");
+rows.forEach(r=>{const tr=document.createElement("tr");
+tr.innerHTML="<td>"+r[0]+"</td>"+r.slice(1).map(v=>'<td><input type="number" value="'+v+'"></td>').join("");
+tb.appendChild(tr);});
+function run(){
+ const lost=+document.getElementById("lost").value, sat=+document.getElementById("sat").value;
+ const apps=[...tb.rows].map((tr,i)=>{const v=[...tr.querySelectorAll("input")].map(x=>+x.value||0);
+  const demand=v[1]*PCU.car+v[2]*PCU.bus+v[3]*PCU.cng+v[4]*PCU.rickshaw+v[5]*PCU.motorcycle;
+  return{name:rows[i][0],lanes:v[0],demand,s:sat*v[0],y:demand/(sat*v[0])};});
+ const Y=apps.reduce((a,b)=>a+b.y,0), L=lost*apps.length;
+ let cycle, over=Y>=1;
+ cycle=over?180:Math.min(180,Math.max(40,(1.5*L+5)/(1-Y)));
+ const avail=cycle-L;
+ apps.forEach(a=>{a.green=Math.max(10,avail*a.y/Y);
+  a.x=a.demand/(a.s*a.green/cycle);
+  const lam=a.green/cycle,q=a.demand/3600;
+  a.delay=a.x>=1?null:cycle*(1-lam)**2/(2*(1-lam*a.x))+a.x*a.x/(2*q*(1-a.x));});
+ const tot=apps.reduce((a,b)=>a+b.demand,0);
+ const avg=apps.every(a=>a.delay!==null)?apps.reduce((a,b)=>a+b.delay*b.demand,0)/tot:null;
+ const colors=["#2e7d32","#1565c0","#ef6c00","#6a1b9a"];
+ let h='<div class="'+(over?"warn":"ok")+'"><b>Optimum cycle: '+cycle.toFixed(0)+' s</b> · Y = '+Y.toFixed(3)+
+  (over?" · ⚠️ Oversaturated (Y≥1): timing alone cannot fix this — capacity/demand measures needed.":"")+
+  (avg!==null?" · Demand-weighted delay ≈ "+avg.toFixed(1)+" s/PCU":"")+"</div>";
+ h+='<div class="bar">'+apps.map((a,i)=>'<div style="background:'+colors[i]+';width:'+(a.green/cycle*100)+'%">'+a.name+" "+a.green.toFixed(0)+"s</div>").join("")+"</div>";
+ h+="<table><tr><th>Approach</th><th>Demand (PCU/h)</th><th>y</th><th>Green (s)</th><th>x</th><th>Delay (s/PCU)</th></tr>"+
+  apps.map(a=>"<tr><td>"+a.name+"</td><td>"+a.demand.toFixed(0)+"</td><td>"+a.y.toFixed(3)+"</td><td>"+
+  a.green.toFixed(1)+"</td><td>"+a.x.toFixed(3)+"</td><td>"+(a.delay===null?"∞ (x≥1)":a.delay.toFixed(1))+"</td></tr>").join("")+"</table>";
+ h+="<p>Green bar shows each phase's share of the cycle (lost/amber time not shown). "+
+    "x near or above 0.9 means long, unstable queues — check the sensitivity analysis in the Python tool.</p>";
+ document.getElementById("out").innerHTML=h;
+}
+run();
+</script></body></html>
